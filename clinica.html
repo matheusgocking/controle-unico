@@ -1113,6 +1113,21 @@ select.situacao.s-cortesia{background:var(--t-sessao-bg); color:var(--t-sessao-f
 .faixa .stat-extra{display:block; font-size:11.5px; color:var(--muted)}
 .faixa .stat-extra:empty{display:none}
 .faixa > [title]{cursor:help}
+/* conta do mês da aba Pagamentos (11/12/2026), no desenho do Veredas: linhas com o sinal e o total sublinhado */
+.conta-mes{max-width:420px; margin:4px 0 14px}
+.conta{margin:0}
+.conta > div{display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:4px 0}
+.conta dt{position:relative; padding-left:18px; color:var(--muted); white-space:nowrap}
+.conta dt i{position:absolute; left:0; font-style:normal; font-weight:600; color:var(--ink, inherit)}
+.conta dd{margin:0; font-size:20px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums}
+.conta .tot{margin-top:4px; padding-top:8px; border-top:2px solid currentColor}
+.conta .tot dt{color:inherit; font-weight:600}
+.conta .tot dd{font-size:24px}
+.conta-lista{list-style:none; margin:6px 0 0; padding:0}
+.conta-lista li{display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--line)}
+.conta-lista li span{min-width:0}
+.conta-lista li small{display:block; color:var(--muted)}
+.conta-lista li b{white-space:nowrap; font-variant-numeric:tabular-nums}
 @media (max-width:700px){ .bar .faixa{width:100%} }
 .panel h2 + details.ajuda{margin-top:-2px}
 .panel .sub + details.ajuda{margin-top:-10px; margin-bottom:12px}
@@ -1427,7 +1442,7 @@ table.pg-cartoes td.pc-acao .btn + .btn{margin-left:6px}
       </div>
       <div class="faixa">
         <div><b id="m-sessoes">0</b><span>Sessões no mês</span></div>
-        <div title="O que a agenda deste mês deveria render, pela regra de cobrança de cada paciente. É o mesmo número da aba Pagamentos; quem está em triagem aparece embaixo."><b id="m-receita">R$ 0</b><span>Previsto no mês</span><small class="stat-extra" id="m-receita-tri"></small></div>
+        <div title="O que deve entrar no mês: o que já entrou mais o que falta cada paciente pagar. É o mesmo número da aba Pagamentos; quem está em triagem aparece embaixo."><b id="m-receita">R$ 0</b><span>Previsto no mês</span><small class="stat-extra" id="m-receita-tri"></small></div>
         <div><b id="m-pacientes">0</b><span>Pacientes ativos</span></div>
       </div>
     </div>
@@ -1679,12 +1694,25 @@ table.pg-cartoes td.pc-acao .btn + .btn{margin-left:6px}
         <div class="range"><span id="pg-titulo"></span><small id="pg-sub"></small></div>
       </div>
       <div class="faixa">
-        <div title="Soma do que entrou neste mês."><b id="pg-recebido">R$ 0</b><span>Recebido no mês</span></div>
-        <div title="O que a agenda deste mês deveria render, pela regra de cobrança de cada paciente. Quem está em triagem fica de fora e aparece embaixo."><b id="pg-previsto">R$ 0</b><span>Previsto no mês</span><small class="stat-extra" id="pg-previsto-tri"></small></div>
         <div title="Pacientes cujo próximo pagamento já passou da data."><b id="pg-atraso">0</b><span>Em atraso</span></div>
         <div title="Pagamentos que vencem de hoje até daqui a sete dias."><b id="pg-semana">R$ 0</b><span>Vence em 7 dias</span></div>
       </div>
     </div>
+
+    <!-- conta do mês (11/12/2026, pedido dele, como no Veredas): previsto, menos o que entrou, igual ao que falta -->
+    <section class="conta-mes" aria-label="Conta do mês">
+      <dl class="conta">
+        <div><dt>Previsto no mês</dt><dd id="pg-previsto">R$ 0</dd></div>
+        <div><dt><i aria-hidden="true">−</i>Entrou</dt><dd id="pg-recebido">R$ 0</dd></div>
+        <div class="tot"><dt id="pg-falta-rot">Falta entrar</dt><dd id="pg-falta">R$ 0</dd></div>
+      </dl>
+      <small class="stat-extra" id="pg-previsto-tri"></small>
+      <details class="ajuda" id="pg-falta-det"><summary id="pg-falta-sum">Quem falta pagar</summary><ul class="conta-lista" id="pg-falta-lista"></ul></details>
+      <details class="ajuda"><summary>Como a conta é feita</summary>
+        <p>Entrou é tudo o que foi registrado no mês. Falta entrar é, de cada paciente na agenda, o que ainda precisa pagar para cobrir as sessões até o fim do mês: o que já deve, mais as sessões que ainda vão acontecer, menos o crédito que já tem. Quem paga por ciclo paga o ciclo inteiro: se faltar uma sessão de quem é mensal, conta o mensal todo. Por isso quem vem de 15 em 15 dias e paga por quatro sessões só entra no mês em que o crédito acaba. Previsto é a soma dos dois.</p>
+        <p>Nos meses seguintes, a conta supõe que todos pagaram o previsto antes. Quem saiu da agenda devendo fica fora; o que pagar entra em Entrou. Quem está em triagem aparece embaixo, sem entrar no número.</p>
+      </details>
+    </section>
 
     <div class="pg-acoes">
       <button class="btn primary" id="pg-abrir" aria-expanded="false" aria-controls="pg-form">+ Registrar pagamento</button>
@@ -3420,8 +3448,10 @@ function renderMes(){
   var ativos = 0, nMes = numerosDoMes(primeiro);
   dados.pacientes.forEach(function(p){ if((contagemPorPaciente[p.id]||0) > 0) ativos++; });
   document.getElementById("m-sessoes").textContent = totalSessoes;
-  document.getElementById("m-receita").textContent = moeda(nMes.previsto);
-  document.getElementById("m-receita-tri").textContent = nMes.previstoTriagem > 0 ? "+ " + moeda(nMes.previstoTriagem) + " em triagem" : "";
+  /* 11/12/2026: o previsto é o da conta do mês da aba Pagamentos (o que entra em caixa), não mais o valor das sessões */
+  var cMes = contaDoMes(primeiro);
+  document.getElementById("m-receita").textContent = moeda(cMes.previsto);
+  document.getElementById("m-receita-tri").textContent = cMes.faltaTriagem > 0 ? "+ " + moeda(cMes.faltaTriagem) + " em triagem" : "";
   document.getElementById("m-pacientes").textContent = ativos;
 }
 
@@ -5410,12 +5440,7 @@ function renderPagamentos(){
   document.getElementById("pg-titulo").textContent = ref.toLocaleDateString("pt-BR",{month:"long", year:"numeric"});
 
   var recebidos = pagamentosDoMes(ref);
-  var somaRecebida = 0;
-  recebidos.forEach(function(g){ somaRecebida += Number(g.valor)||0; });
-  document.getElementById("pg-recebido").textContent = moeda(somaRecebida);
-  var nPg = numerosDoMes(ref);
-  document.getElementById("pg-previsto").textContent = moeda(nPg.previsto);
-  document.getElementById("pg-previsto-tri").textContent = nPg.previstoTriagem > 0 ? "+ " + moeda(nPg.previstoTriagem) + " em triagem" : "";
+  var somaRecebida = pintarContaDoMes(ref).recebido;
   document.getElementById("pg-sub").textContent =
     recebidos.length + (recebidos.length===1 ? " pagamento registrado" : " pagamentos registrados");
 
@@ -5798,6 +5823,75 @@ function numerosDoMes(ref){
   return cacheMes[chave];
 }
 function dePaciente(g){ return !g.receita || g.receita === "Prática Clínica."; }
+
+/* Conta do mês (11/12/2026, pedido dele, "como no Veredas"): previsto, menos o que entrou, igual ao que
+   falta. É conta de caixa, por paciente na agenda: o que ele já deve (devidoDe) mais as sessões que ainda
+   vão cobrar até o fim do mês, cada uma no preço do ciclo dela. Quem paga por ciclo paga o ciclo inteiro
+   (falta uma sessão do mensal, conta o mensal), e quem vem de 15 em 15 dias pagando por quatro sessões só
+   entra no mês em que o crédito acaba. Meses seguintes: supõe que o previsto dos anteriores entrou.
+   Mês que já passou: só o que entrou. Quem saiu da agenda devendo fica fora; o pagamento dele entra. */
+function pagamentoDoCiclo(p, deve, iso){
+  if(deve <= 0.005) return 0;
+  var c = cicloEm(p, iso), v = Number(c.valor) || 0;
+  if(c.cobranca === "avulsa" || v <= 0) return Math.round(deve * 100) / 100;
+  return Math.ceil((deve - 0.005) / v) * v;
+}
+function contaDoMes(ref){
+  var ano = ref.getFullYear(), mes = ref.getMonth(), hoje = hoje0();
+  var atual = new Date(hoje.getFullYear(), hoje.getMonth(), 1), alvo = new Date(ano, mes, 1);
+  var recebido = 0;
+  pagamentosDoMes(alvo).forEach(function(g){ recebido += Number(g.valor) || 0; });
+  if(alvo < atual) return {passado:true, recebido:recebido, falta:0, faltaTriagem:0, previsto:recebido, lista:[]};
+  var fimAlvo = new Date(ano, mes + 1, 0), aCobrar = {};
+  for(var d = hoje; d <= fimAlvo; d = somaDias(d, 1)){
+    (function(dia){
+      var k = dia.getFullYear() * 12 + dia.getMonth();
+      sessoesDoDia(dia).forEach(function(s){
+        if(s.estado !== "sessao" || jaCobrou(dia, s.hora, s.estado)) return;
+        var id = s.paciente.id;
+        if(!aCobrar[id]) aCobrar[id] = {};
+        aCobrar[id][k] = (aCobrar[id][k] || 0) + (Number(valorSessaoEm(s.paciente, chaveData(dia))) || 0);
+      });
+    })(d);
+  }
+  var kAtual = hoje.getFullYear() * 12 + hoje.getMonth(), kAlvo = ano * 12 + mes;
+  var falta = 0, faltaTriagem = 0, lista = [];
+  dados.pacientes.forEach(function(p){
+    if(encerradoHoje(p)) return;
+    var dv = devidoDe(p), saldo = dv ? Number(dv.exato) || 0 : 0, jaDevia = Math.max(0, saldo), paga = 0;
+    var futuras = aCobrar[p.id] || {};
+    if(saldo <= 0.005 && !Object.keys(futuras).length) return;
+    for(var k = kAtual; k <= kAlvo; k++){
+      saldo += futuras[k] || 0;
+      var fim = new Date(Math.floor(k / 12), k % 12 + 1, 0);
+      paga = pagamentoDoCiclo(p, saldo, chaveData(fim));
+      saldo -= paga;
+      if(k < kAlvo) jaDevia = 0;
+    }
+    if(paga <= 0.005) return;
+    if(p.status === "Triagem.") faltaTriagem += paga;
+    else { falta += paga; lista.push({p:p, valor:paga, devia:kAlvo === kAtual ? jaDevia : 0}); }
+  });
+  lista.sort(function(a, b){ return b.valor - a.valor || nomeDoPaciente(a.p).localeCompare(nomeDoPaciente(b.p)); });
+  return {passado:false, recebido:recebido, falta:falta, faltaTriagem:faltaTriagem, previsto:recebido + falta, lista:lista};
+}
+function pintarContaDoMes(ref){
+  var c = contaDoMes(ref);
+  document.getElementById("pg-previsto").textContent = moeda(c.previsto);
+  document.getElementById("pg-recebido").textContent = moeda(c.recebido);
+  document.getElementById("pg-falta").textContent = moeda(c.falta);
+  document.getElementById("pg-falta-rot").textContent = c.passado ? "Mês fechado" : "Falta entrar";
+  document.getElementById("pg-previsto-tri").textContent = c.faltaTriagem > 0 ? "+ " + moeda(c.faltaTriagem) + " em triagem" : "";
+  var det = document.getElementById("pg-falta-det");
+  det.hidden = !c.lista.length;
+  document.getElementById("pg-falta-sum").textContent = "Quem falta pagar (" + c.lista.length + ")";
+  document.getElementById("pg-falta-lista").innerHTML = c.lista.map(function(l){
+    var ciclo = cicloEm(l.p, chaveData(new Date(ref.getFullYear(), ref.getMonth() + 1, 0)));
+    var porque = l.devia > 0.005 ? "já deve " + moeda(l.devia) : (ciclo.cobranca === "avulsa" ? "sessões do mês" : "ciclo " + (ciclo.cobranca === "mensal" ? "mensal" : "quinzenal") + " de " + moeda(ciclo.valor));
+    return '<li><span>' + esc(nomeDoPaciente(l.p)) + '<small>' + esc(porque) + '</small></span><b>' + moeda(l.valor) + '</b></li>';
+  }).join("");
+  return c;
+}
 
 /* ---------------- sessões: uma linha por sessão ---------------- */
 var ROTULO_SITUACAO = {sessao:"A confirmar", realizada:"Realizada ✓", falta:"Não compareceu (cobra)", remarcada:"Remarcada (não cobra)", cancelada:"Não haverá sessão", cortesia:"Cortesia (não cobra)"};
