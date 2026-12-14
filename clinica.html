@@ -4831,7 +4831,9 @@ function textoDivulgacao(){
   var t = "*COMO FUNCIONA OS ATENDIMENTOS?*\n"+
     "* *Modalidade:* Online, via Google Meet. O link será enviado antecipadamente.\n"+
     "* *Duração:* 50min-60min.\n"+
-    "* *Pagamento:* Realizado antecipadamente.\n\n"+
+    "* *Pagamento:* Realizado antecipadamente.\n"+
+    // a chave fica no caderno do Drive (config.pixCnpj), nunca aqui: o site é público
+    (c.pixCnpj ? "* *PIX (CNPJ):* "+c.pixCnpj+".\n" : "")+"\n"+
     "*VALOR DOS ATENDIMENTOS* 💰\n"+
     "* *Sessão avulsa:* R$"+Number(c.avulsa).toFixed(2).replace(".",",")+".\n"+
     "* *Ciclo mensal:* R$"+Number(c.mensal).toFixed(2).replace(".",",")+" - inclui 4 sessões.\n\n"+

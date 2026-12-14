@@ -262,6 +262,9 @@ test("Clínica: \"não haverá\" deixa o nome na grade, apagado, e o menu volta 
     assert.match(msg, /💰\n\* \*Sessão avulsa/);
     assert.match(msg, /⏰\n\* \*/);
     assert.match(msg, /antecipadamente\.\n\n\*VALOR/);
+    // com a chave guardada no caderno, o Pix entra logo abaixo do pagamento (14/12/2026)
+    const comPix = await p.evaluate(() => { dados.config.pixCnpj = "00.000.000/0001-00"; const t = textoDivulgacao(); delete dados.config.pixCnpj; return t; });
+    assert.ok(comPix.includes("antecipadamente.\n* *PIX (CNPJ):* 00.000.000/0001-00.\n\n*VALOR"));
     // tocar abre a escolha com "Não haverá" marcado; "Normal" desfaz
     await cel.click();
     assert.equal(await p.locator('.menu .op.on').textContent().then(t => t.startsWith("Não haverá")), true);
